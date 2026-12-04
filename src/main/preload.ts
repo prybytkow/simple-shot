@@ -31,7 +31,15 @@ const INVOKE = new Set([
   'stat-upload-paths',
   'updater-check',
   'updater-status',
-  'updater-install'
+  'updater-install',
+  'shop-state',
+  'shop-ping',
+  'shop-resolve',
+  'shop-search',
+  'shop-pin',
+  'shop-set-active',
+  'shop-end',
+  'shop-capture'
 ]);
 
 const SEND = new Set([
@@ -62,7 +70,9 @@ const ON = new Set([
   'upload-files-progress',
   'window-sources',
   'hotkeys-test-result',
-  'vault-updated'
+  'vault-updated',
+  'shop-series-updated',
+  'shop-focus'
 ]);
 
 function assertChannel(kind: 'invoke' | 'send' | 'on', channel: string, allowed: Set<string>): void {

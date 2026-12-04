@@ -30,15 +30,18 @@ function startSelectionAt(x, y) {
     startX = x;
     startY = y;
     isSelecting = true;
-    activeCropRatio = null;
-    toolbar.querySelectorAll('.crop-btn').forEach(btn => btn.classList.remove('active'));
-    document.querySelectorAll('#crop-panel .crop-option').forEach(btn => btn.classList.remove('active'));
+    if (!presetCropRatio) {
+        activeCropRatio = null;
+        toolbar.querySelectorAll('.crop-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('#crop-panel .crop-option').forEach(btn => btn.classList.remove('active'));
+    }
     selectionArea.style.left = x + 'px';
     selectionArea.style.top = y + 'px';
     selectionArea.style.width = '0px';
     selectionArea.style.height = '0px';
     selectionArea.style.display = 'block';
     toolbar.style.display = 'none';
+    info.style.display = 'none';
     document.getElementById('crop-popup').classList.remove('show');
     document.getElementById('format-popup').classList.remove('show');
     annotationList = [];
@@ -73,8 +76,21 @@ document.addEventListener('mousemove', (e) => {
     currentY = e.clientY;
     
     if (isSelecting) {
-        const width = currentX - startX;
-        const height = currentY - startY;
+        let width = currentX - startX;
+        let height = currentY - startY;
+        if (activeCropRatio && activeCropRatio.w > 0 && activeCropRatio.h > 0) {
+            const ratio = activeCropRatio.w / activeCropRatio.h;
+            const signW = width < 0 ? -1 : 1;
+            const signH = height < 0 ? -1 : 1;
+            let aw = Math.abs(width);
+            let ah = Math.abs(height);
+            if (aw >= 1 || ah >= 1) {
+                if (aw >= ah * ratio) ah = aw / ratio;
+                else aw = ah * ratio;
+            }
+            width = aw * signW;
+            height = ah * signH;
+        }
         
         selectionArea.style.width = Math.abs(width) + 'px';
         selectionArea.style.height = Math.abs(height) + 'px';
@@ -114,7 +130,7 @@ document.addEventListener('mouseup', (e) => {
         const height = parseInt(selectionArea.style.height);
         const cursorInThisWindow = e.clientX >= 0 && e.clientX <= window.innerWidth && e.clientY >= 0 && e.clientY <= window.innerHeight;
         
-        if (width > 50 && height > 50) {
+        if (width > 50 && height > 50 && selectionMeetsMinHeight(height)) {
             if (cursorInThisWindow) {
                 window.simpleShot.send('activate-single-window', screenId);
                 showToolbar();
@@ -123,6 +139,9 @@ document.addEventListener('mouseup', (e) => {
             }
         } else {
             selectionArea.style.display = 'none';
+            if (shopMinHeight > 0 && height > 10 && !selectionMeetsMinHeight(height)) {
+                showMinHeightHint();
+            }
         }
     }
     isResizing = false;
@@ -258,6 +277,23 @@ function handleResize(e) {
     
     clampSelectionToScreen();
     showToolbar();
+}
+
+function selectionOutputHeight(cssHeight) {
+    const scale = parseFloat(urlParams.get('scaleFactor')) || 1;
+    return Math.round(cssHeight * (scale > 0 ? scale : 1));
+}
+
+function selectionMeetsMinHeight(cssHeight) {
+    if (!shopMinHeight) return true;
+    return selectionOutputHeight(cssHeight) >= shopMinHeight;
+}
+
+function showMinHeightHint() {
+    const message = ((window.__t && window.__t.capture_minHeight) || 'The screenshot must be at least {height} px tall')
+        .replace('{height}', String(shopMinHeight));
+    info.textContent = message;
+    info.style.display = 'block';
 }
 
 function handleDrag(e) {

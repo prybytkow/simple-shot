@@ -23,6 +23,17 @@ let dragStartX, dragStartY;
 let activeHandle = null;
 let screenActive = false;
 let activeCropRatio = null;
+let presetCropRatio = false;
+const aspectRaw = urlParams.get('aspect') || '';
+if (shopCapture && aspectRaw) {
+    const aspectParts = aspectRaw.split(',');
+    const aspectW = parseInt(aspectParts[0], 10) || 0;
+    const aspectH = parseInt(aspectParts[1], 10) || 0;
+    if (aspectW > 0 && aspectH > 0) {
+        activeCropRatio = { w: aspectW, h: aspectH };
+        presetCropRatio = true;
+    }
+}
 
 // Настройки формата текста и выделения (для аннотаций)
 let formatTextColor = '#000000';

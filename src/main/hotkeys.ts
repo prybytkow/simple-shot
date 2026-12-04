@@ -19,6 +19,7 @@ export type HotkeyActionId =
   | 'capture.fullscreen'
   | 'capture.window'
   | 'capture.delayed'
+  | 'shop.capture'
   | 'history.open'
   | 'settings.open';
 
@@ -33,6 +34,7 @@ export const HOTKEY_ACTIONS: HotkeyActionMeta[] = [
   { id: 'capture.fullscreen', enabled: true },
   { id: 'capture.window', enabled: true },
   { id: 'capture.delayed', enabled: true },
+  { id: 'shop.capture', enabled: true },
   { id: 'history.open', enabled: true },
   { id: 'settings.open', enabled: true }
 ];
@@ -41,6 +43,12 @@ export type HotkeyHandlers = Partial<Record<HotkeyActionId, () => void>>;
 
 let handlers: HotkeyHandlers = {};
 let settingsWindowGetter: (() => BrowserWindow | null) | null = null;
+let shopHotkeyHandler: ((shopId: string) => void) | null = null;
+
+/** Opens the product-number window for the shop bound to a shortcut. */
+export function setShopHotkeyHandler(fn: (shopId: string) => void): void {
+  shopHotkeyHandler = fn;
+}
 
 export function setHotkeyHandlers(h: HotkeyHandlers): void {
   handlers = { ...handlers, ...h };
@@ -124,6 +132,24 @@ export function registerAllHotkeys(): { actionId: string; ok: boolean; error?: s
       emitTestResult({ actionId: meta.id, ok: false, error: 'invalid' });
     }
   }
+
+  const used = new Set(
+    HOTKEY_ACTIONS.map((meta) => (map[meta.id] || '').trim()).filter((accel) => accel.length > 0)
+  );
+  for (const shop of loadAppSettings().shops || []) {
+    const accel = (shop.hotkey || '').trim();
+    if (!accel || used.has(accel)) continue;
+    used.add(accel);
+    const shopId = shop.id;
+    try {
+      const ok = globalShortcut.register(accel, () => {
+        if (shopHotkeyHandler) shopHotkeyHandler(shopId);
+      });
+      if (!ok) console.warn('[hotkeys] shop register failed:', shop.name, accel);
+    } catch (e) {
+      console.error('[hotkeys] shop register error:', shop.name, e);
+    }
+  }
   return results;
 }
 
@@ -172,6 +198,11 @@ export function setHotkey(
       notifyUnavailable(actionId);
       return { ok: false, error: 'conflict', current: prev };
     }
+  }
+  if ((loadAppSettings().shops || []).some((shop) => (shop.hotkey || '').trim() === nextAccel)) {
+    emitTestResult({ actionId, ok: false, error: 'conflict' });
+    notifyUnavailable(actionId);
+    return { ok: false, error: 'conflict', current: prev };
   }
 
   // Try register in isolation first

@@ -12,6 +12,7 @@ import {
   loadAppSettings,
   getCaptureSettings,
   setActiveProfile,
+  setActiveShop,
   getActiveProfile,
   needsLegacyVaultUnlock,
   isVaultLockedBlocking
@@ -20,6 +21,7 @@ import {
   setHotkeyHandlers,
   setHotkeySettingsWindowGetter,
   registerAllHotkeys,
+  setShopHotkeyHandler,
   unregisterAll,
   getHotkeysPayload,
   setHotkey,
@@ -33,12 +35,15 @@ import {
   getUpdaterState
 } from './updater';
 import { createTrayIcon } from './app-icon';
+import { showAppNotification } from './app-notify';
 import { registerFileUploadIpc } from './file-upload';
 import { setVaultUnlockUiHandler, ensureVaultUnlockedForUpload } from './vault-flow';
 import { utilityWindowOptions } from './window-defaults';
 import { registerSettingsIpc } from './ipc/settings-ipc';
 import { registerVaultIpc } from './ipc/vault-ipc';
 import { registerHistoryIpc } from './ipc/history-ipc';
+import { registerShopIpc, shopCaptureLabel } from './ipc/shop-ipc';
+import { endShopSeries, getShopSeries } from './shops/shop-series';
 
 process.env['ELECTRON_DISABLE_SECURITY_WARNINGS'] = 'true';
 
@@ -62,6 +67,7 @@ let tray: Tray;
 let settingsWindow: BrowserWindow | null = null;
 let historyWindow: BrowserWindow | null = null;
 let uploadWindow: BrowserWindow | null = null;
+let shopWindow: BrowserWindow | null = null;
 let unlockWindow: BrowserWindow | null = null;
 let isQuitting = false;
 
@@ -150,11 +156,46 @@ export function buildTrayMenu(): void {
     template.push({ type: 'separator' });
   }
 
+  const shops = appSettings.shops || [];
+  if (shops.length > 0) {
+    template.push({ label: t.tray_shops || 'Shops', enabled: false });
+    for (const shop of shops) {
+      const platform =
+        shop.platform === 'opencart'
+          ? 'OpenCart'
+          : shop.platform === 'wordpress'
+            ? 'WordPress / WooCommerce'
+            : 'PrestaShop';
+      template.push({
+        label: shop.name ? `${shop.name} (${platform})` : platform,
+        type: 'radio',
+        checked: shop.id === appSettings.activeShopId,
+        click: () => {
+          setActiveShop(shop.id);
+          buildTrayMenu();
+          createShopWindow(shop.id);
+        }
+      });
+    }
+    template.push({ type: 'separator' });
+  }
+
   template.push(
     { label: t.tray_settings, click: () => createSettingsWindow() },
     { label: t.tray_history, click: () => createHistoryWindow() },
     { label: t.tray_uploadFiles || 'Upload files…', click: () => createUploadWindow() }
   );
+
+  if (getShopSeries()) {
+    template.push({
+      label: shopCaptureLabel() || 'Capture for product',
+      click: trayCapture(() => startPinnedShopCapture())
+    });
+    template.push({
+      label: t.tray_endProductSeries || 'End product series',
+      click: () => endShopSeries()
+    });
+  }
 
   const updaterState = getUpdaterState();
   if (updaterState.status === 'ready') {
@@ -220,6 +261,77 @@ export function buildTrayMenu(): void {
     const active = getActiveProfile();
     const tip = active?.name ? `${t.tray_tooltip} — ${active.name}` : t.tray_tooltip;
     tray.setToolTip(tip);
+  }
+}
+
+function startActiveShopCapture(): void {
+  const settings = loadAppSettings();
+  const shop = settings.shops.find((item) => item.id === settings.activeShopId);
+  const t = getTranslations(getResolvedLang() as any);
+  if (!shop) {
+    showAppNotification({
+      title: t.shop_windowTitle || 'Product photos',
+      body: t.shop_noShops || 'Add a shop profile in Settings → Shops.'
+    });
+    return;
+  }
+  const series = getShopSeries();
+  if (!series || series.shopId !== shop.id) {
+    createShopWindow(shop.id);
+    return;
+  }
+  const parts = shop.aspectRatio.split(':');
+  const aspect = shop.aspectRatio !== 'free' && parts.length === 2 ? `${parts[0]},${parts[1]}` : '';
+  setupScreenCapture({
+    mode: 'region',
+    forShop: true,
+    shopAspect: aspect,
+    shopMinHeight: shop.minHeight || 0
+  });
+}
+
+function startPinnedShopCapture(): void {
+  const series = getShopSeries();
+  if (!series) return;
+  const shop = loadAppSettings().shops.find((item) => item.id === series.shopId);
+  const parts = shop ? shop.aspectRatio.split(':') : [];
+  const aspect =
+    shop && shop.aspectRatio !== 'free' && parts.length === 2 ? `${parts[0]},${parts[1]}` : '';
+  setupScreenCapture({
+    mode: 'region',
+    forShop: true,
+    shopAspect: aspect,
+    shopMinHeight: shop?.minHeight || 0
+  });
+}
+
+function createShopWindow(shopId?: string): void {
+  if (shopWindow && !shopWindow.isDestroyed()) {
+    if (shopId) shopWindow.webContents.send('shop-focus', shopId);
+    shopWindow.focus();
+    return;
+  }
+  const t = getTranslations(getResolvedLang() as any);
+  shopWindow = new BrowserWindow(
+    utilityWindowOptions({
+      width: 440,
+      height: 560,
+      minWidth: 380,
+      minHeight: 480,
+      title: t.shop_windowTitle || 'Product photos',
+      resizable: true,
+      minimizable: false,
+      maximizable: false
+    })
+  );
+  shopWindow.loadFile(path.join(__dirname, '../renderer/shop-session.html'), {
+    query: shopId ? { shopId } : {}
+  });
+  shopWindow.on('closed', () => {
+    shopWindow = null;
+  });
+  if (needsLegacyVaultUnlock() || isVaultLockedBlocking()) {
+    showUnlockWindow('unlock');
   }
 }
 
@@ -367,8 +479,14 @@ app.whenReady().then(() => {
       const delay = cap.delaySeconds > 0 ? cap.delaySeconds : 3;
       setupScreenCapture({ mode: cap.defaultMode, delaySeconds: delay });
     }),
+    'shop.capture': guardCapture(() => startActiveShopCapture()),
     'history.open': () => createHistoryWindow(),
     'settings.open': () => createSettingsWindow()
+  });
+  setShopHotkeyHandler((shopId) => {
+    setActiveShop(shopId);
+    buildTrayMenu();
+    createShopWindow(shopId);
   });
   registerAllHotkeys();
 
@@ -389,6 +507,19 @@ app.whenReady().then(() => {
     getUnlockWindow: () => unlockWindow
   });
   registerHistoryIpc({ openHistoryReedit });
+  registerShopIpc({
+    getShopWindow: () => shopWindow,
+    canStartCapture,
+    startShopCapture: (opts) => {
+      setupScreenCapture({
+        mode: 'region',
+        forShop: true,
+        shopAspect: opts.aspect,
+        shopMinHeight: opts.minHeight
+      });
+    },
+    buildTrayMenu
+  });
 
   // Legacy master-password vault (no installTimestamp) — one-time unlock to migrate
   if (needsLegacyVaultUnlock()) {

@@ -169,6 +169,18 @@ body.capture-hide-ui #selection-area .resize-handle {
     background: #666;
 }
 
+.tool-btn.shop-send-btn {
+    background: #2dd4bf;
+    color: #042f2e;
+    font-size: 18px;
+    font-weight: 700;
+    box-shadow: 0 0 0 2px rgba(153, 246, 228, 0.9), 0 0 14px rgba(45, 212, 191, 0.95);
+}
+
+.tool-btn.shop-send-btn:hover {
+    background: #5eead4;
+}
+
 .tool-btn.crop-btn.active {
     background: #3498db;
     color: white;

@@ -41,7 +41,7 @@ showToolbar();
         '<button class="tool-btn" id="move-btn" title="' + (t.capture_move || 'Move') + '">✥</button>',
         '<button class="tool-btn" id="copy-btn" title="' + (t.capture_copy || 'Copy') + '">📋</button>',
         '<button class="tool-btn" id="save-btn" title="' + (t.capture_saveFile || 'Save') + '">💾</button>',
-        '<button class="tool-btn" id="save-to-server-btn" title="' + (t.capture_uploadServer || 'Upload') + '">🌐</button>',
+        '<button class="tool-btn' + (shopCapture ? ' shop-send-btn' : '') + '" id="save-to-server-btn" title="' + (shopCapture ? (t.shop_captureUpload || 'Add to product') : (t.capture_uploadServer || 'Upload')) + '">' + (shopCapture ? '＋' : '🌐') + '</button>',
         '<button class="tool-btn" id="undo-btn" title="' + (t.capture_undo || 'Undo') + '">↶</button>',
         '<button class="tool-btn" id="close-btn" title="' + (t.capture_closeBtn || 'Close') + '">✕</button>'
     ];
@@ -100,6 +100,7 @@ document.querySelectorAll('#crop-panel .crop-option').forEach(btn => {
         updateCropOptionActive();
     });
 });
+updateCropOptionActive();
 
 document.getElementById('format-toggle-btn').onclick = () => {
     const popup = document.getElementById('format-popup');

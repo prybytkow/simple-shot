@@ -26,7 +26,8 @@ import {
   normalizeHotkeys,
   normalizeCapture,
   normalizeUpdates,
-  normalizeExport
+  normalizeExport,
+  normalizeShops
 } from './settings-types';
 import { session, ensureInstallTimestamp, encryptionPasswordFromTimestamp, lockedShell } from './settings-session';
 
@@ -189,6 +190,9 @@ function buildConfigPayload(): VaultConfigPayload {
   for (const p of s.profiles) {
     if (!secrets[p.id]) secrets[p.id] = {};
   }
+  for (const shop of s.shops) {
+    if (!secrets[shop.id]) secrets[shop.id] = {};
+  }
   return {
     version: CONFIG_VERSION,
     language: s.language,
@@ -200,6 +204,9 @@ function buildConfigPayload(): VaultConfigPayload {
     export: normalizeExport(s.export),
     activeProfileId: s.activeProfileId,
     profiles: s.profiles.map(stripAccidentalSecrets),
+    shops: normalizeShops(s.shops),
+    activeShopId: s.activeShopId || '',
+    shopCloseAfterPin: s.shopCloseAfterPin === true,
     secrets
   };
 }
@@ -216,6 +223,11 @@ function applyConfigPayload(
   if (profiles.length === 0) profiles.push(createEmptyProfile('Default'));
   let activeProfileId = raw.activeProfileId;
   if (!profiles.some((p) => p.id === activeProfileId)) activeProfileId = profiles[0].id;
+  const shops = normalizeShops(raw.shops);
+  let activeShopId = typeof raw.activeShopId === 'string' ? raw.activeShopId : '';
+  if (activeShopId && !shops.some((shop) => shop.id === activeShopId)) {
+    activeShopId = shops[0]?.id || '';
+  }
   session.cached = {
     language: raw.language ?? '',
     afterUploadFeedback:
@@ -238,11 +250,17 @@ function applyConfigPayload(
       : normalizeExport(raw.export ?? session.cached?.export),
     activeProfileId,
     profiles,
+    shops,
+    activeShopId,
+    shopCloseAfterPin: raw.shopCloseAfterPin === true,
     vault
   };
   session.unlockedSecrets = { ...(raw.secrets || {}) };
   for (const p of profiles) {
     if (!session.unlockedSecrets[p.id]) session.unlockedSecrets[p.id] = {};
+  }
+  for (const shop of shops) {
+    if (!session.unlockedSecrets[shop.id]) session.unlockedSecrets[shop.id] = {};
   }
 }
 
@@ -298,6 +316,9 @@ export function setupVault(_password?: string): { ok: boolean; error?: string } 
   for (const p of s.profiles) {
     if (!session.unlockedSecrets[p.id]) session.unlockedSecrets[p.id] = {};
   }
+  for (const shop of s.shops) {
+    if (!session.unlockedSecrets[shop.id]) session.unlockedSecrets[shop.id] = {};
+  }
   session.encryptionPasswordSession = encryptionPasswordFromTimestamp();
   session.legacySettings = null;
   session.vaultLocked = false;
@@ -320,6 +341,9 @@ export function resetVault(): void {
   session.unlockedSecrets = {};
   for (const p of session.cached.profiles) {
     session.unlockedSecrets[p.id] = {};
+  }
+  for (const shop of session.cached.shops) {
+    session.unlockedSecrets[shop.id] = {};
   }
   // Keep existing session.installTimestamp when present so the machine key stays stable
   ensureInstallTimestamp();
@@ -396,19 +420,20 @@ export function deleteProfileSecrets(profileId: string): void {
 export function getSecretFlags(): Record<string, ProfileSecretFlags> {
   const s = loadAppSettings();
   const out: Record<string, ProfileSecretFlags> = {};
-  for (const p of s.profiles) {
+  const ids = [...s.profiles.map((p) => p.id), ...s.shops.map((shop) => shop.id)];
+  for (const id of ids) {
     if (session.unlockedSecrets) {
-      out[p.id] = flagsFromSecrets(session.unlockedSecrets[p.id]);
+      out[id] = flagsFromSecrets(session.unlockedSecrets[id]);
     } else if (s.vault) {
       // locked: we don't know per-field; assume may have secrets
-      out[p.id] = {
+      out[id] = {
         sshPasswordSet: true,
         ftpPasswordSet: true,
         s3SecretSet: true,
         apiKeySet: true
       };
     } else {
-      out[p.id] = emptyFlags();
+      out[id] = emptyFlags();
     }
   }
   return out;

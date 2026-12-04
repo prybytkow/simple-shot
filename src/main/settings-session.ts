@@ -88,6 +88,9 @@ export function lockedShell(
         : defaultExportSettings(),
     activeProfileId: '',
     profiles: [],
+    shops: [],
+    activeShopId: '',
+    shopCloseAfterPin: false,
     vault
   };
 }

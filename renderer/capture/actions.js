@@ -102,14 +102,19 @@ function copyUploadUrlAgain() {
 
 function sendCaptureArea(destination) {
     const api = window.simpleShot;
-    const dest = destination === 'file' || destination === 'clipboard' || destination === 'upload'
+    let dest = destination === 'file' || destination === 'clipboard' || destination === 'upload'
         ? destination
         : (destination ? 'file' : 'upload');
+    if (shopCapture && dest === 'upload') dest = 'shop';
     const x = parseInt(selectionArea.style.left, 10) || 0;
     const y = parseInt(selectionArea.style.top, 10) || 0;
     const width = parseInt(selectionArea.style.width, 10) || 0;
     const height = parseInt(selectionArea.style.height, 10) || 0;
     if (width < 10 || height < 10) return;
+    if (shopCapture && !selectionMeetsMinHeight(height)) {
+        showMinHeightHint();
+        return;
+    }
     document.body.classList.add('capture-hide-ui');
     const tb = document.getElementById('toolbar');
     if (tb) tb.style.visibility = 'hidden';

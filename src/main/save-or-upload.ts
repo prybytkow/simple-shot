@@ -20,6 +20,7 @@ import {
   loadSettingsCompat,
   getExportSettings,
   getActiveProfile,
+  getSecretsForProfile,
   CaptureMode
 } from './settings-store';
 import { resolveLanguage, getTranslations } from './i18n';
@@ -27,6 +28,8 @@ import { appIconPath } from './app-icon';
 import { secureWebPreferences } from './window-defaults';
 import { showAppNotification } from './app-notify';
 import { encodeImage, renderFileName } from './export-encode';
+import { uploadShopImage } from './shops/shop-api';
+import { getShopSeries, nextShopImageRole, noteShopImageSent } from './shops/shop-series';
 import {
   closeAllCaptureWindows,
   CaptureDestination,
@@ -35,7 +38,7 @@ import {
   setPendingHistorySource
 } from './capture-session';
 
-type AfterUploadFeedback = 'overlay' | 'notification' | 'window';
+type AfterUploadFeedback = 'overlay' | 'notification' | 'window' | 'none';
 type UploadFeedbackState = 'uploading' | 'success' | 'error';
 
 let uploadFeedbackWindow: BrowserWindow | null = null;
@@ -43,11 +46,14 @@ let uploadFeedbackIpcRegistered = false;
 
 export type { CaptureDestination };
 
-/** Always from app settings (not upload profile credentials). */
-function getAfterUploadFeedback(_ignored?: { afterUploadFeedback?: string }): AfterUploadFeedback {
-  const f = loadAppSettings().afterUploadFeedback;
-  if (f === 'notification' || f === 'window') return f;
+function normalizeFeedbackMode(raw: string | undefined): AfterUploadFeedback {
+  if (raw === 'notification' || raw === 'window' || raw === 'none') return raw;
   return 'overlay';
+}
+
+/** Global setting. Shop uploads pass their own mode instead. */
+function getAfterUploadFeedback(): AfterUploadFeedback {
+  return normalizeFeedbackMode(loadAppSettings().afterUploadFeedback);
 }
 
 function showUploadNotification(url: string): void {
@@ -146,17 +152,19 @@ function showUploadFeedbackWindow(initial: UploadFeedbackState = 'uploading'): v
   });
 }
 
-function beginNetworkUploadFeedback(): void {
-  showUploadFeedbackWindow('uploading');
+function beginNetworkUploadFeedback(feedback: AfterUploadFeedback = getAfterUploadFeedback()): void {
+  if (feedback !== 'none') showUploadFeedbackWindow('uploading');
   closeAllCaptureWindows();
 }
 
-function finishNetworkUploadFeedback(payload: {
-  success: boolean;
-  url?: string;
-  error?: string;
-}): void {
-  const feedback = getAfterUploadFeedback();
+function finishNetworkUploadFeedback(
+  payload: {
+    success: boolean;
+    url?: string;
+    error?: string;
+  },
+  feedback: AfterUploadFeedback = getAfterUploadFeedback()
+): void {
   closeAllCaptureWindows();
 
   if (!payload.success) {
@@ -167,6 +175,11 @@ function finishNetworkUploadFeedback(payload: {
       state: 'error',
       error: payload.error || 'Upload failed'
     });
+    return;
+  }
+
+  if (feedback === 'none') {
+    closeUploadFeedbackWindow();
     return;
   }
 
@@ -195,7 +208,7 @@ function isNetworkUploadPayload(payload: {
   if (payload.copiedImage) return false;
   if (payload.saveLocally || payload.destination === 'file') return false;
   if (payload.destination === 'clipboard') return false;
-  return payload.destination === 'upload' || payload.destination == null;
+  return payload.destination === 'upload' || payload.destination === 'shop' || payload.destination == null;
 }
 
 export function replyUploadComplete(
@@ -209,16 +222,20 @@ export function replyUploadComplete(
     destination?: CaptureDestination;
     copiedImage?: boolean;
   },
-  settings?: { afterUploadFeedback?: string }
+  settings?: { afterUploadFeedback?: string },
+  feedbackOverride?: string
 ): void {
-  const feedback = getAfterUploadFeedback(settings);
+  const feedback = feedbackOverride ? normalizeFeedbackMode(feedbackOverride) : getAfterUploadFeedback();
 
   if (isNetworkUploadPayload(payload)) {
-    finishNetworkUploadFeedback({
-      success: payload.success,
-      url: payload.url,
-      error: payload.error
-    });
+    finishNetworkUploadFeedback(
+      {
+        success: payload.success,
+        url: payload.url,
+        error: payload.error
+      },
+      feedback
+    );
     return;
   }
 
@@ -241,7 +258,7 @@ export function replyUploadComplete(
 
 export function resolveDestination(areaData: any): CaptureDestination {
   const d = areaData?.destination;
-  if (d === 'file' || d === 'upload' || d === 'clipboard') return d;
+  if (d === 'file' || d === 'upload' || d === 'clipboard' || d === 'shop') return d;
   if (areaData?.saveLocally === true) return 'file';
   if (areaData?.saveLocally === false) return 'upload';
   return getExportSettings().defaultDestination;
@@ -365,6 +382,117 @@ export async function prepareExport(
   };
 }
 
+async function uploadPinnedProductImage(
+  event: Electron.IpcMainEvent,
+  buffer: Buffer,
+  fileName: string,
+  mimeType: string,
+  pngLossless: Buffer,
+  settings: any
+): Promise<void> {
+  const series = getShopSeries();
+  const { t } = getLangTranslations();
+  if (!series) {
+    replyUploadComplete(
+      event,
+      {
+        success: false,
+        error: t.shop_needSeries || 'Pin a product first',
+        saveLocally: false,
+        destination: 'shop'
+      },
+      settings
+    );
+    return;
+  }
+  const appSettings = loadAppSettings();
+  const shop = appSettings.shops.find((item) => item.id === series.shopId);
+  if (!shop) {
+    replyUploadComplete(
+      event,
+      {
+        success: false,
+        error: t.shop_missingProfile || 'Shop profile was not found',
+        saveLocally: false,
+        destination: 'shop'
+      },
+      settings
+    );
+    return;
+  }
+  if (shop.minHeight > 0) {
+    const pixelHeight = nativeImage.createFromBuffer(pngLossless).getSize().height;
+    if (pixelHeight < shop.minHeight) {
+      replyUploadComplete(
+        event,
+        {
+          success: false,
+          error: (t.capture_minHeight || 'The screenshot must be at least {height} px tall').replace(
+            '{height}',
+            String(shop.minHeight)
+          ),
+          saveLocally: false,
+          destination: 'shop'
+        },
+        settings
+      );
+      return;
+    }
+  }
+  const role = nextShopImageRole(series);
+  const afterCapture = shop.afterCapture;
+  beginNetworkUploadFeedback(afterCapture);
+  let uploaded;
+  try {
+    uploaded = await uploadShopImage(
+      shop,
+      getSecretsForProfile(shop.id).apiKey || '',
+      series.productId,
+      buffer,
+      fileName,
+      mimeType,
+      role
+    );
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+    replyUploadComplete(
+      event,
+      { success: false, error: errorMessage, saveLocally: false, destination: 'shop' },
+      settings,
+      afterCapture
+    );
+    return;
+  }
+  noteShopImageSent();
+  if (uploaded.url) {
+    try {
+      await clipboard.writeText(uploaded.url);
+    } catch {
+      /* the image is already on the product */
+    }
+  }
+  await recordExportHistory({
+    pngLossless,
+    method: 'api',
+    urlOrPath: uploaded.url || `${shop.siteUrl}#product-${series.productId}`,
+    fileName,
+    format: historyFormatFromName(fileName),
+    settings,
+    storeFull: true
+  });
+  replyUploadComplete(
+    event,
+    {
+      success: true,
+      url: uploaded.url,
+      saveLocally: false,
+      destination: 'shop'
+    },
+    settings,
+    afterCapture
+  );
+}
+
 export async function saveOrUploadScreenshot(
   event: Electron.IpcMainEvent,
   pngBuffer: Buffer,
@@ -374,6 +502,11 @@ export async function saveOrUploadScreenshot(
 ): Promise<void> {
   const { fileName, buffer, mimeType, pngLossless } = await prepareExport(pngBuffer, mode);
   const overlayWindows = getOverlayWindows();
+
+  if (destination === 'shop') {
+    await uploadPinnedProductImage(event, buffer, fileName, mimeType, pngLossless, settings);
+    return;
+  }
 
   if (destination === 'clipboard') {
     await writeScreenshotToClipboard(pngLossless);

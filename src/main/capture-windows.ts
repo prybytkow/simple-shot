@@ -41,7 +41,17 @@ export interface SetupScreenCaptureOptions {
   mode?: CaptureMode;
   /** When set and > 0, show countdown before starting the mode */
   delaySeconds?: number;
+  /** This capture uploads into the pinned product series. */
+  forShop?: boolean;
+  /** "3,4" locks the selection to that ratio. Empty keeps free crop. */
+  shopAspect?: string;
+  /** Saved image must be at least this many pixels tall. 0 disables the limit. */
+  shopMinHeight?: number;
 }
+
+let pendingShopCapture = false;
+let pendingShopAspect = '';
+let pendingShopMinHeight = 0;
 
 export function finishCountdown(ok: boolean): void {
   const r = getCountdownResolve();
@@ -179,7 +189,10 @@ export function createOverlayWindow(
       actualHeight: display.bounds.height.toString(),
       displayId: display.id.toString(),
       lang,
-      mode
+      mode,
+      ...(pendingShopCapture ? { shop: '1' } : {}),
+      ...(pendingShopCapture && pendingShopAspect ? { aspect: pendingShopAspect } : {}),
+      ...(pendingShopCapture && pendingShopMinHeight > 0 ? { minHeight: String(pendingShopMinHeight) } : {})
     }
   });
 
@@ -488,6 +501,11 @@ export function startCaptureMode(mode: CaptureMode): void {
 }
 
 export function setupScreenCapture(options?: SetupScreenCaptureOptions): void {
+  pendingShopCapture = !!options?.forShop;
+  pendingShopAspect = options?.forShop && options.shopAspect ? options.shopAspect : '';
+  pendingShopMinHeight = options?.forShop && options.shopMinHeight && options.shopMinHeight > 0
+    ? Math.floor(options.shopMinHeight)
+    : 0;
   const capture = getCaptureSettings();
   const mode: CaptureMode = options?.mode ?? capture.defaultMode;
   const delay = typeof options?.delaySeconds === 'number' ? options.delaySeconds : undefined;

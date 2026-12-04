@@ -4,7 +4,13 @@ import type { VaultBlob, SecretsPayload } from './vault-crypto';
 
 export type SaveMethod = 'ssh' | 'ftp' | 's3' | 'api';
 export type AfterUploadFeedback = 'overlay' | 'notification' | 'window';
+/** What to show after a product photo is sent. `none` copies the link and shows nothing. */
+export type ShopAfterCapture = AfterUploadFeedback | 'none';
 export type CaptureMode = 'region' | 'fullscreen' | 'window';
+export type ShopPlatform = 'prestashop' | 'opencart' | 'wordpress';
+export type ShopAspect = '3:4' | '2:3' | '4:3' | '3:2' | '1:1' | '16:9' | 'free';
+
+const SHOP_ASPECTS: ShopAspect[] = ['3:4', '2:3', '4:3', '3:2', '1:1', '16:9', 'free'];
 
 export interface CaptureSettings {
   defaultMode: CaptureMode;
@@ -63,6 +69,26 @@ export interface UploadProfile {
   };
 }
 
+/** Connection to a PrestaShop, OpenCart, or WordPress / WooCommerce module. API key lives in the vault. */
+export interface ShopProfile {
+  id: string;
+  name: string;
+  platform: ShopPlatform;
+  siteUrl: string;
+  /** Crop applied when a product photo series starts. */
+  aspectRatio: ShopAspect;
+  /** Product id lookup is always on. These extra fields are optional. */
+  lookupSku: boolean;
+  lookupName: boolean;
+  lookupEan: boolean;
+  /** Global shortcut that opens the product-number window for this shop. Empty = none. */
+  hotkey: string;
+  /** Minimum saved-image height in pixels. 0 means no extra limit. */
+  minHeight: number;
+  /** What to show after the photo is sent to the product. */
+  afterCapture: ShopAfterCapture;
+}
+
 export interface AppSettings {
   language?: string;
   afterUploadFeedback?: AfterUploadFeedback;
@@ -84,6 +110,12 @@ export interface AppSettings {
   export?: ExportSettings;
   activeProfileId: string;
   profiles: UploadProfile[];
+  /** Shop integrations (PrestaShop / OpenCart / WordPress). Empty until the user adds one. */
+  shops: ShopProfile[];
+  /** Last shop tab selected in settings. */
+  activeShopId: string;
+  /** Close the product-number window after the id is accepted. */
+  shopCloseAfterPin?: boolean;
   /** Encrypted secrets for all profiles (scrypt + AES-256-GCM) */
   vault: VaultBlob | null;
 }
@@ -120,6 +152,9 @@ export interface SettingsForUi {
   export?: ExportSettings;
   activeProfileId: string;
   profiles: UploadProfile[];
+  shops: ShopProfile[];
+  activeShopId: string;
+  shopCloseAfterPin?: boolean;
   vault: {
     hasVault: boolean;
     isUnlocked: boolean;
@@ -137,6 +172,7 @@ export function defaultHotkeys(): Record<string, string> {
     'capture.fullscreen': 'CommandOrControl+Shift+A',
     'capture.window': 'CommandOrControl+Shift+W',
     'capture.delayed': 'CommandOrControl+Shift+D',
+    'shop.capture': '',
     'history.open': '',
     'settings.open': ''
   };
@@ -271,8 +307,73 @@ export function defaultAppSettings(): AppSettings {
     export: defaultExportSettings(),
     activeProfileId: profile.id,
     profiles: [profile],
+    shops: [],
+    activeShopId: '',
+    shopCloseAfterPin: false,
     vault: null
   };
+}
+
+export function createEmptyShop(name: string): ShopProfile {
+  return {
+    id: randomUUID(),
+    name: name || 'Shop',
+    platform: 'prestashop',
+    siteUrl: 'https://',
+    aspectRatio: '3:4',
+    lookupSku: false,
+    lookupName: false,
+    lookupEan: false,
+    hotkey: '',
+    minHeight: 0,
+    afterCapture: 'overlay'
+  };
+}
+
+export function normalizeShop(raw: any, fallbackName: string): ShopProfile {
+  const platform: ShopPlatform =
+    raw?.platform === 'opencart' || raw?.platform === 'wordpress' ? raw.platform : 'prestashop';
+  const aspect: ShopAspect = SHOP_ASPECTS.includes(raw?.aspectRatio) ? raw.aspectRatio : '3:4';
+  const siteUrl = typeof raw?.siteUrl === 'string' ? raw.siteUrl.trim() : 'https://';
+  return {
+    id: typeof raw?.id === 'string' && raw.id ? raw.id : randomUUID(),
+    name: (typeof raw?.name === 'string' ? raw.name : fallbackName).trim() || fallbackName,
+    platform,
+    siteUrl,
+    aspectRatio: aspect,
+    lookupSku: raw?.lookupSku === true,
+    lookupName: raw?.lookupName === true,
+    lookupEan: raw?.lookupEan === true,
+    hotkey: typeof raw?.hotkey === 'string' ? raw.hotkey.trim() : '',
+    minHeight: normalizeMinHeight(raw?.minHeight),
+    afterCapture: normalizeShopAfterCapture(raw?.afterCapture)
+  };
+}
+
+function normalizeShopAfterCapture(raw: unknown): ShopAfterCapture {
+  if (raw === 'notification' || raw === 'window' || raw === 'none') return raw;
+  return 'overlay';
+}
+
+function normalizeMinHeight(raw: unknown): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(20000, Math.floor(n));
+}
+
+export function normalizeShops(raw: unknown): ShopProfile[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((item, i) => normalizeShop(item, i === 0 ? 'Shop' : `Shop ${i + 1}`));
+}
+
+/** "3:4" → { w: 3, h: 4 }. Free crop returns null. */
+export function shopAspectParts(aspect: ShopAspect): { w: number; h: number } | null {
+  if (aspect === 'free') return null;
+  const [wRaw, hRaw] = aspect.split(':');
+  const w = Number(wRaw);
+  const h = Number(hRaw);
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return null;
+  return { w, h };
 }
 
 export function normalizeProfile(raw: any, fallbackName: string): UploadProfile {
@@ -321,5 +422,8 @@ export interface VaultConfigPayload {
   export?: ExportSettings;
   activeProfileId: string;
   profiles: UploadProfile[];
+  shops?: ShopProfile[];
+  activeShopId?: string;
+  shopCloseAfterPin?: boolean;
   secrets: SecretsPayload;
 }

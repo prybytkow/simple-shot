@@ -12,6 +12,7 @@ import {
 import { resolveLanguage, getTranslations } from '../i18n';
 import { previewFileName } from '../export-encode';
 import { refreshUpdaterSettings } from '../updater';
+import { registerAllHotkeys } from '../hotkeys';
 
 export interface SettingsIpcDeps {
   buildTrayMenu: () => void;
@@ -88,6 +89,7 @@ export function registerSettingsIpc(deps: SettingsIpcDeps): void {
     });
     refreshUpdaterSettings();
     deps.buildTrayMenu();
+    if (result.ok) registerAllHotkeys();
     return result;
   });
 

@@ -336,6 +336,7 @@
                 <button type="button" class="nav-btn" data-tab="capture" data-i18n="settings_tabCapture">Capture</button>
                 <button type="button" class="nav-btn" data-tab="export" data-i18n="settings_tabExport">Export</button>
                 <button type="button" class="nav-btn" data-tab="upload" data-i18n="settings_tabUpload">Upload</button>
+                <button type="button" class="nav-btn" data-tab="shops" data-i18n="settings_tabShops">Shops</button>
                 <button type="button" class="nav-btn" data-tab="hotkeys" data-i18n="settings_tabHotkeys">Hotkeys</button>
                 <button type="button" class="nav-btn" data-tab="advanced" data-i18n="settings_tabAdvanced">Advanced</button>
             </aside>
@@ -651,6 +652,118 @@
                         </div>
                     </section>
 
+                    <!-- Shops -->
+                    <section class="panel" id="panel-shops">
+                        <div class="panel-heading">
+                            <h2 data-i18n="settings_tabShops">Shops</h2>
+                            <p data-i18n="settings_shopsHint">PrestaShop 9, OpenCart 4, or WordPress / WooCommerce. The API key is created in the shop module.</p>
+                        </div>
+                        <div class="card">
+                            <label class="check-inline">
+                                <input type="checkbox" id="shop-close-after-pin">
+                                <span data-i18n="settings_shopCloseAfterPin">Close the product window after the number is accepted</span>
+                            </label>
+                        </div>
+                        <div class="card">
+                            <div class="card-title" data-i18n="settings_shopsTitle">Shop profiles</div>
+                            <div class="profiles-tabs-wrap">
+                                <div class="profiles-tabs" id="shop-tabs" role="tablist"></div>
+                                <div class="profiles-tab-actions">
+                                    <button type="button" class="btn-secondary btn-small profile-tab-add" id="shop-new-btn" data-i18n-title="settings_profileNew" title="New" aria-label="New">+</button>
+                                    <button type="button" class="btn-danger btn-small" id="shop-del-btn" data-i18n="settings_profileDelete">Delete</button>
+                                </div>
+                            </div>
+                            <p id="shop-empty" data-i18n="settings_shopNone">No shop yet. Create a profile.</p>
+                            <div id="shop-editor">
+                                <div class="form-group">
+                                    <label for="shop-name" data-i18n="settings_profileName">Profile name</label>
+                                    <input type="text" id="shop-name" placeholder="My shop">
+                                </div>
+                                <div class="form-group">
+                                    <label for="shop-platform" data-i18n="settings_shopPlatform">Platform:</label>
+                                    <select id="shop-platform">
+                                        <option value="prestashop">PrestaShop 9</option>
+                                        <option value="opencart">OpenCart 4</option>
+                                        <option value="wordpress">WordPress / WooCommerce</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="shop-site" data-i18n="settings_shopSiteUrl">Module API URL:</label>
+                                    <input type="text" id="shop-site" placeholder="https://shop.example/module/simpleshot/api">
+                                    <p class="secret-hint" id="shop-site-hint" data-i18n="settings_shopSiteUrlHint">Paste the exact URL shown in the CMS module settings. Simple Shot does not append anything to it.</p>
+                                </div>
+                                <div class="form-group">
+                                    <label for="shop-api-key" data-i18n="settings_apiKey">API key:</label>
+                                    <input type="password" id="shop-api-key" autocomplete="off">
+                                    <div class="secret-hint" id="shop-api-key-hint"></div>
+                                </div>
+                                <div class="form-group">
+                                    <label data-i18n="settings_shopHotkey">Shortcut for the product number:</label>
+                                    <div class="hotkey-row">
+                                        <div class="hotkey-accel" id="shop-hotkey-display">—</div>
+                                        <div class="hotkey-actions">
+                                            <button type="button" class="btn-secondary btn-small" id="shop-hotkey-record" data-i18n="settings_hotkeyRecord">Record</button>
+                                            <button type="button" class="btn-secondary btn-small" id="shop-hotkey-clear" data-i18n="settings_hotkeyClear">Clear</button>
+                                        </div>
+                                    </div>
+                                    <div class="secret-hint" id="shop-hotkey-error"></div>
+                                    <p class="secret-hint" data-i18n="settings_shopHotkeyHint">Opens the product-number window for this shop. Saved with the profile.</p>
+                                </div>
+                                <div class="form-group">
+                                    <label for="shop-aspect" data-i18n="settings_shopAspect">Default aspect ratio:</label>
+                                    <select id="shop-aspect">
+                                        <option value="3:4">3:4</option>
+                                        <option value="2:3">2:3</option>
+                                        <option value="4:3">4:3</option>
+                                        <option value="3:2">3:2</option>
+                                        <option value="1:1">1:1</option>
+                                        <option value="16:9">16:9</option>
+                                        <option value="free" data-i18n="settings_shopAspectFree">Free</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="shop-min-height" data-i18n="settings_shopMinHeight">Minimum height (px):</label>
+                                    <input type="number" id="shop-min-height" min="0" max="20000" step="1" value="0">
+                                    <p class="secret-hint" data-i18n="settings_shopMinHeightHint">0 means no limit. A shorter screenshot cannot be finished.</p>
+                                </div>
+                                <div class="form-group">
+                                    <label for="shop-after-capture" data-i18n="settings_shopAfterCapture">After a product photo:</label>
+                                    <select id="shop-after-capture">
+                                        <option value="window" data-i18n="settings_shopAfterWindow">Link window until you close it</option>
+                                        <option value="overlay" data-i18n="settings_shopAfterOverlay">Link window, then close it</option>
+                                        <option value="notification" data-i18n="settings_shopAfterNotification">System notification</option>
+                                        <option value="none" data-i18n="settings_shopAfterNone">Don't show a window</option>
+                                    </select>
+                                    <p class="secret-hint" data-i18n="settings_shopAfterHint">The photo link is copied either way. An error still opens a window.</p>
+                                </div>
+                                <div class="form-group">
+                                    <label data-i18n="settings_shopLookupTitle">Find a product by</label>
+                                    <label class="check-inline">
+                                        <input type="checkbox" id="shop-lookup-id" checked disabled>
+                                        <span data-i18n="settings_shopLookupId">Product ID (always on)</span>
+                                    </label>
+                                    <label class="check-inline">
+                                        <input type="checkbox" id="shop-lookup-sku">
+                                        <span data-i18n="settings_shopLookupSku">SKU / reference</span>
+                                    </label>
+                                    <label class="check-inline">
+                                        <input type="checkbox" id="shop-lookup-name">
+                                        <span data-i18n="settings_shopLookupName">Name</span>
+                                    </label>
+                                    <label class="check-inline">
+                                        <input type="checkbox" id="shop-lookup-ean">
+                                        <span data-i18n="settings_shopLookupEan">Barcode / EAN</span>
+                                    </label>
+                                </div>
+                                <div class="form-group">
+                                    <button type="button" class="btn-secondary btn-small" id="shop-test-btn" data-i18n="settings_shopTest">Check connection</button>
+                                    <div class="secret-hint" id="shop-test-result"></div>
+                                </div>
+                                <p class="secret-hint" data-i18n="settings_shopExportHint">Shots are sent in the format from the Export tab. The first shot of a series is the cover, the rest go to the gallery.</p>
+                            </div>
+                        </div>
+                    </section>
+
                     <!-- Hotkeys -->
                     <section class="panel" id="panel-hotkeys">
                         <div class="panel-heading">
@@ -709,17 +822,22 @@
         let profiles = [];
         let activeProfileId = '';
         let currentProfileId = '';
+        let shops = [];
+        let activeShopId = '';
+        let currentShopId = '';
         let secretFlags = {};
         let vault = { hasVault: false, isUnlocked: false, needsSetup: false, needsLegacyUnlock: false };
         let secretDrafts = {};
         let hotkeyData = { current: {}, defaults: {}, actions: [] };
         let recordingActionId = null;
+        let recordingShopHotkey = false;
 
         const HOTKEY_LABEL_KEYS = {
             'capture.region': 'hotkey_captureRegion',
             'capture.fullscreen': 'hotkey_captureFullscreen',
             'capture.window': 'hotkey_captureWindow',
             'capture.delayed': 'hotkey_captureDelayed',
+            'shop.capture': 'hotkey_shopCapture',
             'history.open': 'hotkey_historyOpen',
             'settings.open': 'hotkey_settingsOpen'
         };
@@ -799,7 +917,27 @@
 
         function stopRecording() {
             recordingActionId = null;
+            recordingShopHotkey = false;
             document.querySelectorAll('.hotkey-accel.recording').forEach((el) => el.classList.remove('recording'));
+            renderShopHotkey();
+        }
+
+        function shopHotkeyTaken(accel, shopId) {
+            const current = hotkeyData.current || {};
+            for (const id of Object.keys(current)) {
+                if ((current[id] || '') === accel) return true;
+            }
+            return shops.some((shop) => shop.id !== shopId && (shop.hotkey || '') === accel);
+        }
+
+        function renderShopHotkey() {
+            const el = document.getElementById('shop-hotkey-display');
+            const err = document.getElementById('shop-hotkey-error');
+            if (!el) return;
+            const shop = shops.find((item) => item.id === currentShopId);
+            el.classList.remove('recording', 'error');
+            el.textContent = formatAccelDisplay(shop && shop.hotkey);
+            if (err && !recordingShopHotkey) err.textContent = '';
         }
 
         function setRowError(actionId, message) {
@@ -884,6 +1022,7 @@
         }
 
         function startRecording(actionId) {
+            stopRecording();
             recordingActionId = actionId;
             setRowError(actionId, '');
             renderHotkeys();
@@ -913,9 +1052,31 @@
         }
 
         document.addEventListener('keydown', (e) => {
-            if (!recordingActionId) return;
+            if (!recordingActionId && !recordingShopHotkey) return;
             e.preventDefault();
             e.stopPropagation();
+            if (recordingShopHotkey) {
+                if (e.key === 'Escape') {
+                    recordingShopHotkey = false;
+                    renderShopHotkey();
+                    return;
+                }
+                const accel = eventToAccelerator(e);
+                if (!accel) return;
+                const shop = shops.find((item) => item.id === currentShopId);
+                const err = document.getElementById('shop-hotkey-error');
+                const display = document.getElementById('shop-hotkey-display');
+                if (!shop) return;
+                if (shopHotkeyTaken(accel, shop.id)) {
+                    if (err) err.textContent = t.settings_shopHotkeyConflict || 'This shortcut is already used';
+                    if (display) display.classList.add('error');
+                    return;
+                }
+                shop.hotkey = accel;
+                recordingShopHotkey = false;
+                renderShopHotkey();
+                return;
+            }
             if (e.key === 'Escape') {
                 stopRecording();
                 renderHotkeys();
@@ -1076,6 +1237,9 @@
 
             profiles = (settings.profiles || []).slice();
             activeProfileId = settings.activeProfileId || (profiles[0] && profiles[0].id) || '';
+            shops = (settings.shops || []).slice();
+            activeShopId = settings.activeShopId || (shops[0] && shops[0].id) || '';
+            document.getElementById('shop-close-after-pin').checked = !!settings.shopCloseAfterPin;
             secretFlags = settings.secretFlags || {};
             vault = settings.vault || vault;
             secretDrafts = {};
@@ -1147,10 +1311,14 @@
                 activeProfileId = empty.id;
                 fillFormFromProfile(empty);
             }
+            const firstShop = shops.find(s => s.id === activeShopId) || shops[0];
+            if (firstShop) fillShopForm(firstShop);
+            else showShopEditor(false);
         }
 
         async function saveAll() {
             readFormIntoCurrentProfile();
+            readFormIntoCurrentShop();
             const secretsByProfile = {};
             profiles.forEach(p => {
                 const d = secretDrafts[p.id] || {};
@@ -1161,6 +1329,10 @@
                     apiKey: d.apiKey || ''
                 };
             });
+            shops.forEach(shop => {
+                const d = secretDrafts[shop.id] || {};
+                secretsByProfile[shop.id] = { apiKey: d.apiKey || '' };
+            });
 
             const delayRaw = parseInt(document.getElementById('capture-delay-seconds').value, 10);
             const exportFormat = document.getElementById('export-format').value || 'png';
@@ -1170,6 +1342,9 @@
                 afterUploadFeedback: document.getElementById('afterUploadFeedback').value || 'overlay',
                 activeProfileId,
                 profiles,
+                shops,
+                activeShopId,
+                shopCloseAfterPin: document.getElementById('shop-close-after-pin').checked,
                 secretsByProfile,
                 updates: {
                     autoCheck: document.getElementById('updates-auto-check').checked,
@@ -1220,6 +1395,185 @@
                 alert(t.settings_errorSaving || 'Error saving settings');
             }
         }
+
+        function showShopEditor(visible) {
+            document.getElementById('shop-editor').style.display = visible ? '' : 'none';
+            document.getElementById('shop-empty').style.display = visible ? 'none' : '';
+            document.getElementById('shop-del-btn').disabled = !visible;
+        }
+
+        function refreshShopTabs() {
+            const tabs = document.getElementById('shop-tabs');
+            tabs.innerHTML = '';
+            shops.forEach((shop) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'profile-tab' + (shop.id === currentShopId ? ' active' : '');
+                btn.setAttribute('role', 'tab');
+                btn.textContent = (shop.name || 'Shop').trim() || 'Shop';
+                btn.onclick = () => {
+                    if (shop.id === currentShopId) return;
+                    switchShop(shop.id);
+                };
+                tabs.appendChild(btn);
+            });
+        }
+
+        function readFormIntoCurrentShop() {
+            const shop = shops.find((item) => item.id === currentShopId);
+            if (!shop) return;
+            shop.name = (document.getElementById('shop-name').value || '').trim() || shop.name;
+            const platform = document.getElementById('shop-platform').value;
+            shop.platform = ['prestashop', 'opencart', 'wordpress'].includes(platform) ? platform : 'prestashop';
+            shop.siteUrl = (document.getElementById('shop-site').value || '').trim();
+            const aspect = document.getElementById('shop-aspect').value;
+            shop.aspectRatio = ['3:4', '2:3', '4:3', '3:2', '1:1', '16:9', 'free'].includes(aspect) ? aspect : '3:4';
+            const minHeight = parseInt(document.getElementById('shop-min-height').value, 10);
+            shop.minHeight = Number.isFinite(minHeight) && minHeight > 0 ? Math.min(20000, minHeight) : 0;
+            const afterCapture = document.getElementById('shop-after-capture').value;
+            shop.afterCapture = ['window', 'overlay', 'notification', 'none'].includes(afterCapture) ? afterCapture : 'overlay';
+            shop.lookupSku = document.getElementById('shop-lookup-sku').checked;
+            shop.lookupName = document.getElementById('shop-lookup-name').checked;
+            shop.lookupEan = document.getElementById('shop-lookup-ean').checked;
+            secretDrafts[shop.id] = secretDrafts[shop.id] || {};
+            secretDrafts[shop.id].apiKey = document.getElementById('shop-api-key').value || '';
+            activeShopId = currentShopId;
+        }
+
+        function fillShopForm(shop) {
+            currentShopId = shop.id;
+            activeShopId = shop.id;
+            showShopEditor(true);
+            document.getElementById('shop-name').value = shop.name || '';
+            document.getElementById('shop-platform').value = ['prestashop', 'opencart', 'wordpress'].includes(shop.platform) ? shop.platform : 'prestashop';
+            document.getElementById('shop-site').value = shop.siteUrl || '';
+            document.getElementById('shop-aspect').value = shop.aspectRatio || '3:4';
+            document.getElementById('shop-min-height').value = shop.minHeight > 0 ? String(shop.minHeight) : '0';
+            document.getElementById('shop-after-capture').value = ['window', 'overlay', 'notification', 'none'].includes(shop.afterCapture) ? shop.afterCapture : 'overlay';
+            document.getElementById('shop-lookup-sku').checked = !!shop.lookupSku;
+            document.getElementById('shop-lookup-name').checked = !!shop.lookupName;
+            document.getElementById('shop-lookup-ean').checked = !!shop.lookupEan;
+            document.getElementById('shop-api-key').value = (secretDrafts[shop.id] && secretDrafts[shop.id].apiKey) || '';
+            const flags = secretFlags[shop.id] || {};
+            document.getElementById('shop-api-key-hint').textContent = secretHint(flags.apiKeySet);
+            document.getElementById('shop-test-result').textContent = '';
+            renderShopHotkey();
+            refreshShopTabs();
+            updateShopUrlHelp();
+        }
+
+        function updateShopUrlHelp() {
+            const platform = ['prestashop', 'opencart', 'wordpress'].includes(document.getElementById('shop-platform').value)
+                ? document.getElementById('shop-platform').value
+                : 'prestashop';
+            const input = document.getElementById('shop-site');
+            const hint = document.getElementById('shop-site-hint');
+            if (platform === 'opencart') {
+                input.placeholder = 'https://shop.example/index.php?route=extension/simpleshot/api';
+                hint.textContent = (t && t.settings_shopSiteUrlHintOpenCart)
+                    || 'Paste the exact URL from the OpenCart module settings, for example https://shop.example/index.php?route=extension/simpleshot/api';
+                return;
+            }
+            if (platform === 'wordpress') {
+                input.placeholder = 'https://shop.example/wp-json/simpleshot/v1';
+                hint.textContent = (t && t.settings_shopSiteUrlHintWordPress)
+                    || 'Paste the exact URL from the WordPress / WooCommerce module settings, for example https://shop.example/wp-json/simpleshot/v1';
+                return;
+            }
+            input.placeholder = 'https://shop.example/module/simpleshot/api';
+            hint.textContent = (t && t.settings_shopSiteUrlHintPresta)
+                || 'Paste the exact URL from the PrestaShop module settings, for example https://shop.example/module/simpleshot/api';
+        }
+
+        function switchShop(id) {
+            readFormIntoCurrentShop();
+            const shop = shops.find((item) => item.id === id);
+            if (shop) fillShopForm(shop);
+        }
+
+        document.getElementById('shop-new-btn').onclick = () => {
+            readFormIntoCurrentShop();
+            const shop = {
+                id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+                name: 'Shop ' + (shops.length + 1),
+                platform: 'prestashop',
+                siteUrl: 'https://',
+                aspectRatio: '3:4',
+                minHeight: 0,
+                afterCapture: 'overlay',
+                lookupSku: false,
+                lookupName: false,
+                lookupEan: false,
+                hotkey: ''
+            };
+            shops.push(shop);
+            secretDrafts[shop.id] = {};
+            fillShopForm(shop);
+            const input = document.getElementById('shop-name');
+            input.focus();
+            input.select();
+        };
+        document.getElementById('shop-del-btn').onclick = () => {
+            if (!currentShopId) return;
+            readFormIntoCurrentShop();
+            const idx = shops.findIndex((item) => item.id === currentShopId);
+            if (idx < 0) return;
+            shops.splice(idx, 1);
+            delete secretDrafts[currentShopId];
+            currentShopId = '';
+            const next = shops[idx] || shops[idx - 1];
+            if (next) fillShopForm(next);
+            else {
+                activeShopId = '';
+                showShopEditor(false);
+                refreshShopTabs();
+            }
+        };
+        document.getElementById('shop-hotkey-record').onclick = () => {
+            if (!currentShopId) return;
+            stopRecording();
+            recordingShopHotkey = true;
+            const display = document.getElementById('shop-hotkey-display');
+            display.classList.add('recording');
+            display.classList.remove('error');
+            display.textContent = t.settings_hotkeyRecording || 'Press keys…';
+            document.getElementById('shop-hotkey-error').textContent = '';
+        };
+        document.getElementById('shop-hotkey-clear').onclick = () => {
+            const shop = shops.find((item) => item.id === currentShopId);
+            recordingShopHotkey = false;
+            if (shop) shop.hotkey = '';
+            renderShopHotkey();
+        };
+        document.getElementById('shop-name').addEventListener('input', () => {
+            const shop = shops.find((item) => item.id === currentShopId);
+            if (!shop) return;
+            shop.name = (document.getElementById('shop-name').value || '').trim() || shop.name;
+            refreshShopTabs();
+        });
+        document.getElementById('shop-platform').addEventListener('change', () => {
+            updateShopUrlHelp();
+        });
+        document.getElementById('shop-test-btn').onclick = async () => {
+            readFormIntoCurrentShop();
+            const shop = shops.find((item) => item.id === currentShopId);
+            const resultEl = document.getElementById('shop-test-result');
+            if (!shop) return;
+            resultEl.textContent = '…';
+            const result = await api.invoke('shop-ping', {
+                shopId: shop.id,
+                platform: shop.platform,
+                siteUrl: shop.siteUrl,
+                apiKey: (secretDrafts[shop.id] && secretDrafts[shop.id].apiKey) || ''
+            });
+            if (result && result.ok) {
+                resultEl.textContent = t.settings_shopTestOk || 'The shop module responded.';
+            } else if (result && result.error === 'locked') {
+                resultEl.textContent = t.vault_errLocked || 'Unlock the vault first';
+            } else {
+                resultEl.textContent = (result && result.error) || (t.settings_errorSaving || 'Error');
+            }
+        };
 
         document.getElementById('profile-name').addEventListener('input', () => {
             const p = profiles.find((x) => x.id === currentProfileId);

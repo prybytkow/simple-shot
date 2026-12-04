@@ -4,6 +4,8 @@ const screenId = urlParams.get('screenId');
 const totalScreens = urlParams.get('totalScreens');
 const lang = urlParams.get('lang') || 'en';
 const captureMode = urlParams.get('mode') || 'region';
+const shopCapture = urlParams.get('shop') === '1';
+const shopMinHeight = Math.max(0, parseInt(urlParams.get('minHeight'), 10) || 0);
 const displayIdParam = urlParams.get('displayId');
 // Размер области захвата: берём максимум из main process (actualWidth/Height) и текущего окна (innerWidth/Height),
 // чтобы на любых мониторах можно было выделить весь видимый экран

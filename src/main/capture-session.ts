@@ -2,7 +2,7 @@ import { BrowserWindow } from 'electron';
 import { HistorySource } from './history';
 import { CaptureMode, ExportDestination } from './settings-store';
 
-export type CaptureDestination = ExportDestination;
+export type CaptureDestination = ExportDestination | 'shop';
 
 export type PendingWatermarkEntry = {
   destination: CaptureDestination;

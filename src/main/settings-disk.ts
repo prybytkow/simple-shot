@@ -25,7 +25,9 @@ import {
   normalizeHotkeys,
   normalizeCapture,
   normalizeUpdates,
-  normalizeExport
+  normalizeExport,
+  ShopProfile,
+  normalizeShops
 } from './settings-types';
 import { session, ensureInstallTimestamp, encryptionPasswordFromTimestamp, lockedShell } from './settings-session';
 import {
@@ -104,6 +106,9 @@ function migrateLegacy(parsed: any): { settings: AppSettings; secrets: SecretsPa
     export: normalizeExport(parsed.export),
     activeProfileId: profile.id,
     profiles: [profile],
+    shops: [],
+    activeShopId: '',
+    shopCloseAfterPin: false,
     vault: null
   };
   return { settings, secrets };
@@ -182,6 +187,9 @@ function settingsFromParsed(parsed: any): AppSettings {
     export: normalizeExport(parsed.export),
     activeProfileId,
     profiles,
+    shops: normalizeShops(parsed.shops),
+    activeShopId: typeof parsed.activeShopId === 'string' ? parsed.activeShopId : '',
+    shopCloseAfterPin: parsed.shopCloseAfterPin === true,
     vault: null
   };
 }
@@ -316,6 +324,9 @@ export function saveAppSettings(partial: {
     profiles: partial.profiles
       ? partial.profiles.map((pr, i) => normalizeProfile(pr, pr.name || `Profile ${i + 1}`))
       : current.profiles,
+    shops: normalizeShops(current.shops),
+    activeShopId: current.activeShopId || '',
+    shopCloseAfterPin: current.shopCloseAfterPin === true,
     vault: current.vault
   };
   if (!next.profiles.some((p) => p.id === next.activeProfileId) && next.profiles.length > 0) {
@@ -330,6 +341,22 @@ export function saveAppSettings(partial: {
     }
   }
   return next;
+}
+
+export function setActiveShop(id: string): boolean {
+  const s = loadAppSettings();
+  if (session.vaultLocked) return false;
+  if (!s.shops.some((shop) => shop.id === id)) return false;
+  s.activeShopId = id;
+  session.cached = s;
+  if (!session.vaultLocked && session.unlockedSecrets != null) {
+    try {
+      persistEncrypted();
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  return true;
 }
 
 export function setActiveProfile(id: string): boolean {
@@ -368,6 +395,9 @@ export function getSettingsForUi(): SettingsForUi {
       export: normalizeExport(s.export),
       activeProfileId: '',
       profiles: [],
+      shops: [],
+      activeShopId: '',
+      shopCloseAfterPin: false,
       vault: {
         hasVault: true,
         isUnlocked: false,
@@ -387,6 +417,9 @@ export function getSettingsForUi(): SettingsForUi {
     export: normalizeExport(s.export),
     activeProfileId: s.activeProfileId,
     profiles: s.profiles.map(stripAccidentalSecrets),
+    shops: normalizeShops(s.shops),
+    activeShopId: s.activeShopId || '',
+    shopCloseAfterPin: s.shopCloseAfterPin === true,
     vault: {
       hasVault: status.hasVault,
       isUnlocked: status.isUnlocked,
@@ -502,6 +535,9 @@ export function saveFromUi(payload: {
   export?: ExportSettings;
   activeProfileId?: string;
   profiles: UploadProfile[];
+  shops?: ShopProfile[];
+  activeShopId?: string;
+  shopCloseAfterPin?: boolean;
   secretsByProfile?: Record<string, {
     sshPassword?: string;
     ftpPassword?: string;
@@ -547,6 +583,12 @@ export function saveFromUi(payload: {
       })
     : normalizeExport(prev.export);
 
+  const nextShops = Array.isArray(payload.shops) ? normalizeShops(payload.shops) : normalizeShops(prev.shops);
+  let activeShopId = payload.activeShopId !== undefined ? payload.activeShopId : prev.activeShopId || '';
+  if (activeShopId && !nextShops.some((shop) => shop.id === activeShopId)) {
+    activeShopId = nextShops[0]?.id || '';
+  }
+
   session.cached = {
     language: payload.language !== undefined ? payload.language : prev.language,
     afterUploadFeedback:
@@ -558,11 +600,15 @@ export function saveFromUi(payload: {
     export: nextExport,
     activeProfileId,
     profiles: newProfiles,
+    shops: nextShops,
+    activeShopId,
+    shopCloseAfterPin:
+      payload.shopCloseAfterPin !== undefined ? payload.shopCloseAfterPin === true : prev.shopCloseAfterPin === true,
     vault: prev.vault
   };
 
   if (session.unlockedSecrets) {
-    const newIds = new Set(newProfiles.map((p) => p.id));
+    const newIds = new Set([...newProfiles.map((p) => p.id), ...nextShops.map((shop) => shop.id)]);
     for (const id of Object.keys(session.unlockedSecrets)) {
       if (!newIds.has(id)) delete session.unlockedSecrets[id];
     }
@@ -579,6 +625,11 @@ export function saveFromUi(payload: {
   for (const p of newProfiles) {
     if (!oldIds.has(p.id) && session.unlockedSecrets && !session.unlockedSecrets[p.id]) {
       session.unlockedSecrets[p.id] = {};
+    }
+  }
+  for (const shop of nextShops) {
+    if (session.unlockedSecrets && !session.unlockedSecrets[shop.id]) {
+      session.unlockedSecrets[shop.id] = {};
     }
   }
 
