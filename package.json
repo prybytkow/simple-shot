@@ -1,6 +1,6 @@
 {
   "name": "simple-shot",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "main": "dist/main/main.js",
   "scripts": {
     "icons": "node scripts/generate-icons.js",
@@ -133,8 +133,9 @@
   },
   "author": {
     "name": "Aliaksei Prybytkou",
-    "email": "prybytkow@gmail.com"
+    "email": "prybytkow@gmail.com",
+    "url": "https://prybytkow.ru"
   },
   "license": "MIT",
-  "description": "Simple Shot — screen capture and upload"
+  "description": "Simple Shot — screen capture, upload, and product photos for PrestaShop, OpenCart, and WooCommerce"
 }

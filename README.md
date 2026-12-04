@@ -18,7 +18,14 @@
 
 <p align="center">
   Capture region, screen, or window — annotate, watermark, then save, copy, or upload via <strong>SFTP</strong>, <strong>FTP</strong>, <strong>S3</strong>, or <strong>HTTP API</strong>.<br/>
+  Send product photos straight into <strong>PrestaShop</strong>, <strong>OpenCart</strong>, and <strong>WooCommerce</strong> catalogs.<br/>
   System tray app for <strong>Windows</strong>, <strong>macOS</strong>, and <strong>Linux</strong>. Auto-update, 10 languages.
+</p>
+
+<p align="center">
+  <a href="https://prybytkow.ru">prybytkow.ru</a> ·
+  <a href="https://www.linkedin.com/in/itecdoc/">LinkedIn</a> ·
+  <a href="https://github.com/prybytkow/simple-shot">GitHub</a>
 </p>
 
 ---
@@ -26,6 +33,7 @@
 ## 📑 Table of Contents
 
 - [Features](#-features)
+- [Shop integrations](#-shop-integrations)
 - [Screenshots](#-screenshots)
 - [Requirements](#-requirements)
 - [Quick Start](#-quick-start)
@@ -36,6 +44,7 @@
 - [Project Structure](#-project-structure)
 - [Building](#-building)
 - [Installers & auto-update](#-installers--auto-update)
+- [Author](#-author)
 - [Contributing](#-contributing)
 - [License](#-license)
 
@@ -59,6 +68,8 @@
 ### ⌨️ Global hotkeys
 
 - Shortcuts for region / fullscreen / window / delayed capture, history, and settings
+- Dedicated hotkey for **screenshot for the active shop**
+- Per-shop hotkeys that open the product-number window
 - Work while the app stays in the tray; conflicts keep the previous binding
 - Settings UI: Record, Clear, Reset to defaults
 
@@ -91,6 +102,15 @@
 - Optional text on every capture export
 - Position, font size, color, opacity (Settings → Capture)
 
+### 🛒 Product photos for shops *(new in 1.0.7)*
+
+- **Shop profiles** for PrestaShop 9, OpenCart 4, and WordPress / WooCommerce
+- Pin a product, then send a series of screenshots into its card
+- First successful shot becomes the **cover**; later shots go to the **gallery**
+- Exact **module API URL** from the CMS module settings (nothing is appended automatically)
+- Aspect ratio, minimum height, after-capture feedback, and lookup fields per shop
+- Tray radios, product window, and hotkeys for the active shop
+
 ### 🔗 Other
 
 - **Link history** — Thumbnails, search/filters, re-edit, reveal, copy / open / delete
@@ -107,13 +127,43 @@
 
 ---
 
+## 🛒 Shop integrations
+
+Simple Shot can publish product screenshots directly into e-commerce catalogs through companion CMS modules. Install the matching module in your store, copy the **exact API URL** and API key from the module settings, then paste them into **Settings → Shops**.
+
+| Platform | Module repository |
+|----------|-------------------|
+| **PrestaShop 9** | [simpleshot-prestashop](https://github.com/prybytkow/simpleshot-prestashop) |
+| **OpenCart 4** | [simpleshot-opencart](https://github.com/prybytkow/simpleshot-opencart) |
+| **WordPress / WooCommerce** | [simpleshot-woocommerce](https://github.com/prybytkow/simpleshot-woocommerce) |
+
+Clone URLs:
+
+```text
+https://github.com/prybytkow/simpleshot-prestashop.git
+https://github.com/prybytkow/simpleshot-opencart.git
+https://github.com/prybytkow/simpleshot-woocommerce.git
+```
+
+### Workflow
+
+1. Add a shop profile in **Settings → Shops** (platform, exact module API URL, API key).
+2. Select the shop from the tray (or use the shop hotkey) and enter the product ID.
+3. Capture a region. In shop mode the bright **＋** toolbar button sends the image to the product.
+4. The first successful upload in the series is the cover; later uploads go to the gallery.
+5. Use **Screenshot for the active shop** (Hotkeys tab) to capture again for the pinned product.
+
+Optional per-shop settings: default aspect ratio, minimum height, after-capture feedback (link window / notification / silent), and lookup by SKU, name, or EAN.
+
+---
+
 ## 📷 Screenshots
 
 | Capture overlay | Settings |
 |-----------------|----------|
-| *Region / screen / window capture; toolbar for crop and annotations.* | *Tabbed settings: General, Capture, Export, Upload profiles, Hotkeys, Advanced.* |
+| *Region / screen / window capture; toolbar for crop and annotations.* | *Tabbed settings: General, Capture, Export, Upload, Shops, Hotkeys, Advanced.* |
 
-> Start from the tray or a hotkey, annotate if needed, then upload, save (PNG/JPEG/WebP), or copy to the clipboard.
+> Start from the tray or a hotkey, annotate if needed, then upload, save (PNG/JPEG/WebP), copy to the clipboard, or send the shot into a product card.
 
 ---
 
@@ -154,7 +204,9 @@ npm run dev
 | **Left-click tray** | Default mode + delay from Settings (`0` = immediate) |
 | **Tray → Capture → Region / Full screen / Window** | Start that mode immediately |
 | **Tray → Capture → Delayed…** | Countdown **3 / 5 / 10 s**, then the **default mode** from Settings |
-| **Global hotkeys** | Region / fullscreen / window / delayed (settings delay; if delay is `0`, delayed hotkey uses **3 s**) |
+| **Global hotkeys** | Region / fullscreen / window / delayed (settings delay; if delay is `0`, delayed hotkey uses **3 s**); optional **shop capture** for the active pinned product |
+| **Tray → shop radios** | Switch the active shop and open the product-number window |
+| **Shop product window** | Enter / search a product, start a series, capture, or end the series |
 
 ### Capture flows
 
@@ -222,7 +274,9 @@ Configurable in **Tray → Settings → Hotkeys**. Work while the app is in the 
 | **Ctrl+Shift+A** | Capture fullscreen |
 | **Ctrl+Shift+W** | Capture window |
 | **Ctrl+Shift+D** | Delayed capture (settings delay + default mode) |
+| *(empty by default)* | Screenshot for the active shop (pinned product) |
 | *(empty by default)* | Open history / Open settings |
+| *(per shop profile)* | Open the product-number window for that shop |
 
 If a shortcut is already used by another app, registration fails with a notification; the previous binding is kept. Use **Record**, **Clear**, or **Reset to defaults** in Settings.
 
@@ -238,7 +292,8 @@ If a shortcut is already used by another app, registration fails with a notifica
 | **Capture** | Default mode (region / fullscreen / window); default delay **0–120** s (`0` = off); watermark (enable, text, position, font size, color, opacity) |
 | **Export** | File name template + live preview; format PNG/JPEG/WebP; JPEG/WebP quality; default destination (upload / file / clipboard) |
 | **Upload** | Profile **tabs** (New **+**, Duplicate, Delete); name; show in tray; active for uploads; method SSH/FTP/S3/API + fields/secrets; per-profile base URL |
-| **Hotkeys** | Six actions — record accelerator, clear slot, reset all to defaults |
+| **Shops** | Shop profiles for PrestaShop / OpenCart / WooCommerce; exact module API URL + API key; aspect ratio; min height; after-capture mode; product lookup options; per-shop hotkey; close product window after pin |
+| **Hotkeys** | Capture / history / settings / **shop capture** — record accelerator, clear slot, reset all to defaults |
 | **Advanced** | Encryption status; danger zone → **Reset vault** (wipes encrypted profiles/secrets) |
 
 ### File name template tokens
@@ -262,6 +317,20 @@ Extension always comes from the chosen format. Drag-and-drop file uploads keep t
 - Each profile has its own method, host/bucket/endpoint, credentials, and base URL for public links.
 - Profiles marked **Show in tray** appear as a radio list under the tray menu to switch the active profile.
 - Tray tooltip shows `Simple Shot — {active profile}`.
+
+### Shop profiles & tray
+
+- Shop profiles are separate from upload profiles (SFTP/FTP/S3/HTTP).
+- Paste the **exact module API URL** shown in the CMS module settings. Simple Shot does not append paths to it.
+- API keys are stored in the vault under the shop profile id.
+- Shops appear as radios in the tray; selecting one opens the product window for that shop.
+- While a product series is pinned, the tray also offers capture for that product and end series.
+
+Companion modules:
+
+- [simpleshot-prestashop](https://github.com/prybytkow/simpleshot-prestashop)
+- [simpleshot-opencart](https://github.com/prybytkow/simpleshot-opencart)
+- [simpleshot-woocommerce](https://github.com/prybytkow/simpleshot-woocommerce)
 
 ---
 
@@ -331,6 +400,7 @@ simple-shot/
 │   ├── app-notify.ts
 │   ├── gdi-capture.ts        # Windows capture helper
 │   ├── linux-screen-capture.ts
+│   ├── shops/                # Shop API client + product series state
 │   └── uploaders/            # SSH, FTP, S3, API (+ lazy dispatch)
 ├── renderer/
 │   ├── capture-window.html   # Capture / annotate UI
@@ -338,6 +408,7 @@ simple-shot/
 │   ├── countdown.html        # Delayed-capture overlay
 │   ├── window-picker.html
 │   ├── upload-feedback.html
+│   ├── shop-session.html     # Product pin / series window
 │   ├── settings.html
 │   ├── history.html
 │   ├── upload.html
@@ -345,7 +416,7 @@ simple-shot/
 ├── build/                    # macOS entitlements, Linux icon sizes
 ├── assets/                   # icon.png / .ico / .icns / tray template
 ├── scripts/                  # copy-build-assets, generate-icons
-├── doc/                      # Feature design notes / checklists
+├── doc/                      # Feature notes + CMS module README templates
 ├── package.json
 ├── tsconfig.json
 └── LICENSE
@@ -403,6 +474,24 @@ Tag `v*` pushes run [`.github/workflows/release.yml`](.github/workflows/release.
 
 ---
 
+## 👤 Author
+
+**Aliaksei Prybytkou**
+
+- Website: [prybytkow.ru](https://prybytkow.ru)
+- LinkedIn: [linkedin.com/in/itecdoc](https://www.linkedin.com/in/itecdoc/)
+- GitHub: [github.com/prybytkow](https://github.com/prybytkow)
+
+CMS companions for Simple Shot:
+
+- [simpleshot-prestashop](https://github.com/prybytkow/simpleshot-prestashop)
+- [simpleshot-opencart](https://github.com/prybytkow/simpleshot-opencart)
+- [simpleshot-woocommerce](https://github.com/prybytkow/simpleshot-woocommerce)
+
+For custom e-commerce integrations, desktop tooling, and professional development work, visit [prybytkow.ru](https://prybytkow.ru).
+
+---
+
 ## 🤝 Contributing
 
 Contributions are welcome. For larger changes, open an issue first. Ensure the project builds and runs:
@@ -411,7 +500,7 @@ Contributions are welcome. For larger changes, open an issue first. Ensure the p
 npm run build && npm start
 ```
 
-Design notes and checklists for individual features live under [`doc/`](doc/).
+Design notes, checklists, and CMS module README templates live under [`doc/`](doc/).
 
 ---
 
@@ -419,4 +508,4 @@ Design notes and checklists for individual features live under [`doc/`](doc/).
 
 This project is licensed under the **MIT License** — see [LICENSE](LICENSE) for the full text.
 
-**Copyright © 2026 Aliaksei Prybytkou**
+**Copyright © 2026 Aliaksei Prybytkou** · [prybytkow.ru](https://prybytkow.ru) · [LinkedIn](https://www.linkedin.com/in/itecdoc/)
