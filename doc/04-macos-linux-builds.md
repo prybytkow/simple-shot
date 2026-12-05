@@ -63,7 +63,7 @@
 
 ## CI matrix
 
-Отдельные jobs (не единый matrix YAML): `windows-signed`, `macos-notarized`, `linux` (`ubuntu-22.04` для более низкого glibc floor) → GitHub Release того же тега + `latest*.yml` для updater.
+Отдельные jobs (не единый matrix YAML): `windows-signed`, `macos-notarized`, `linux` (`ubuntu-latest`; Electron 44 native rebuild не проходит на ubuntu-22.04) → GitHub Release того же тега + `latest*.yml` для updater.
 
 AppImage после `electron-builder` дополнительно прогоняется через `scripts/embed-appimage-update-info.sh`: static type2 runtime (без `libfuse2`) + `.zsync`. Полностью self-contained Electron AppImage (со своим glibc) нецелесообразен.
 

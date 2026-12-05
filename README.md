@@ -461,7 +461,7 @@ Packaged builds check GitHub Releases via `electron-updater` (tray → *Check fo
 **Linux AppImage compatibility notes:**
 
 - Electron AppImages are **not fully self-contained**: they still use the system **glibc** and common desktop libraries. That is normal for Electron and cannot be removed without switching away from Electron.
-- Release CI builds Linux on **Ubuntu 22.04** to keep the glibc requirement practical for current LTS distros.
+- Release CI builds Linux on **GitHub `ubuntu-latest`**. The AppImage still needs a current glibc on the user machine (Electron + native deps).
 - After packaging, CI re-packs the AppImage with current `appimagetool`, which embeds the **static type2 runtime** (no `libfuse2` required on modern hosts) and writes `.zsync` update metadata.
 
 **Runtime notes:** On macOS, grant **Screen Recording** (and Accessibility for global hotkeys) when prompted. On Linux Wayland, window capture may be limited — use region or fullscreen.

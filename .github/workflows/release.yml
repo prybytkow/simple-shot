@@ -64,11 +64,12 @@ jobs:
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
 
-  # ubuntu-22.04 keeps the AppImage's glibc floor lower than ubuntu-latest (24.04+).
-  # Electron still needs the system C library; this only avoids compiling native
-  # deps (sharp/koffi) against a newer host glibc than necessary.
+  # Stay on ubuntu-latest: Electron 44 native rebuilds (cpu-features via ssh2)
+  # fail on the older g++ shipped with ubuntu-22.04.
+  # AppImage still uses system glibc; the static type2 runtime + .zsync come
+  # from the post-process step below.
   linux:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
