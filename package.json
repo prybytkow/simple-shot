@@ -101,6 +101,7 @@
       "icon": "build/icons",
       "category": "Graphics",
       "syncDesktopName": true,
+      "executableName": "simple-shot",
       "target": [
         "AppImage",
         "deb"
@@ -111,6 +112,9 @@
           "Comment": "Screen capture and upload"
         }
       }
+    },
+    "appImage": {
+      "artifactName": "Simple-Shot-${version}.${ext}"
     }
   },
   "desktopName": "simple-shot",

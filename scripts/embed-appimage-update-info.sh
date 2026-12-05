@@ -96,7 +96,15 @@ for appimage in "${APPIMAGES[@]}"; do
     exit 1
   fi
 
+  # electron-builder AppDirs often extract as 0700; appimagetool requires a+rX.
+  chmod -R a+rX "${extract_dir}/squashfs-root"
+  if [[ -f "${extract_dir}/squashfs-root/AppRun" ]]; then
+    chmod a+rx "${extract_dir}/squashfs-root/AppRun"
+  fi
+
   out_name="$(basename "${appimage}")"
+  # Keep a stable, space-free output name for GitHub Releases / zsync patterns.
+  out_name="${out_name// /-}"
   out_tmp="${WORKDIR}/${out_name}"
   ARCH=x86_64 "${TOOL}" --appimage-extract-and-run \
     -u "${UPDATE_INFO}" \
@@ -108,24 +116,28 @@ for appimage in "${APPIMAGES[@]}"; do
     exit 1
   fi
 
-  mv -f "${out_tmp}" "${appimage}"
-  chmod +x "${appimage}"
+  final_appimage="$(dirname "${appimage}")/${out_name}"
+  mv -f "${out_tmp}" "${final_appimage}"
+  chmod +x "${final_appimage}"
+  if [[ "${final_appimage}" != "${appimage}" && -f "${appimage}" ]]; then
+    rm -f "${appimage}"
+  fi
 
   zsync_src="${out_tmp}.zsync"
   if [[ ! -f "${zsync_src}" ]]; then
     zsync_src="$(find "${WORKDIR}" -maxdepth 1 -type f -name '*.zsync' | head -n 1 || true)"
   fi
   if [[ -n "${zsync_src}" && -f "${zsync_src}" ]]; then
-    mv -f "${zsync_src}" "${appimage}.zsync"
-    echo "Generated ${appimage}.zsync"
+    mv -f "${zsync_src}" "${final_appimage}.zsync"
+    echo "Generated ${final_appimage}.zsync"
   else
-    echo "Warning: .zsync was not generated for ${appimage}" >&2
+    echo "Warning: .zsync was not generated for ${final_appimage}" >&2
   fi
 
-  update_latest_linux_yml "${appimage}"
+  update_latest_linux_yml "${final_appimage}"
 
   # Verify embedded update information when the runtime supports the flag.
-  if "${appimage}" --appimage-updateinformation >"${WORKDIR}/updinfo.txt" 2>/dev/null; then
+  if "${final_appimage}" --appimage-updateinformation >"${WORKDIR}/updinfo.txt" 2>/dev/null; then
     echo "Embedded update information:"
     cat "${WORKDIR}/updinfo.txt" || true
   fi
