@@ -123,12 +123,33 @@ for appimage in "${APPIMAGES[@]}"; do
     rm -f "${appimage}"
   fi
 
-  zsync_src="${out_tmp}.zsync"
-  if [[ ! -f "${zsync_src}" ]]; then
-    zsync_src="$(find "${WORKDIR}" -maxdepth 1 -type f -name '*.zsync' | head -n 1 || true)"
+  # appimagetool/zsyncmake may write the .zsync next to out_tmp, in CWD, or
+  # under WORKDIR with a slightly different basename — search broadly.
+  zsync_src=""
+  for candidate in \
+    "${out_tmp}.zsync" \
+    "${PWD}/$(basename "${out_tmp}").zsync" \
+    "${final_appimage}.zsync"
+  do
+    if [[ -f "${candidate}" ]]; then
+      zsync_src="${candidate}"
+      break
+    fi
+  done
+  if [[ -z "${zsync_src}" ]]; then
+    zsync_src="$(find "${WORKDIR}" -type f -name '*.zsync' 2>/dev/null | head -n 1 || true)"
+  fi
+  if [[ -z "${zsync_src}" || ! -f "${zsync_src}" ]]; then
+    if command -v zsyncmake >/dev/null 2>&1; then
+      echo "Running zsyncmake fallback for ${final_appimage}"
+      (cd "$(dirname "${final_appimage}")" && zsyncmake -u "${UPDATE_INFO}" "$(basename "${final_appimage}")")
+      zsync_src="${final_appimage}.zsync"
+    fi
   fi
   if [[ -n "${zsync_src}" && -f "${zsync_src}" ]]; then
-    mv -f "${zsync_src}" "${final_appimage}.zsync"
+    if [[ "${zsync_src}" != "${final_appimage}.zsync" ]]; then
+      mv -f "${zsync_src}" "${final_appimage}.zsync"
+    fi
     echo "Generated ${final_appimage}.zsync"
   else
     echo "Warning: .zsync was not generated for ${final_appimage}" >&2
