@@ -67,6 +67,8 @@
 
 AppImage после `electron-builder` дополнительно прогоняется через `scripts/embed-appimage-update-info.sh`: static type2 runtime (без `libfuse2`) + `.zsync`. Полностью self-contained Electron AppImage (со своим glibc) нецелесообразен.
 
+**AppStream:** `build/io.github.prybytkow.SimpleShot.metainfo.xml` кладётся в AppImage через `linux.extraFiles` → `usr/share/metainfo/…`, в `.deb` через `deb.fpm`. Скриншоты каталога — PNG в `screenshots/` на `main` (URL в metainfo); в пакет не копируются.
+
 Связь с подписью: [03](03-auto-update-and-signing.md).
 
 ## Документация

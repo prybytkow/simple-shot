@@ -111,10 +111,21 @@
           "Name": "Simple Shot",
           "Comment": "Screen capture and upload"
         }
-      }
+      },
+      "extraFiles": [
+        {
+          "from": "build/io.github.prybytkow.SimpleShot.metainfo.xml",
+          "to": "usr/share/metainfo/io.github.prybytkow.SimpleShot.metainfo.xml"
+        }
+      ]
     },
     "appImage": {
       "artifactName": "Simple-Shot-${version}.${ext}"
+    },
+    "deb": {
+      "fpm": [
+        "build/io.github.prybytkow.SimpleShot.metainfo.xml=/usr/share/metainfo/io.github.prybytkow.SimpleShot.metainfo.xml"
+      ]
     }
   },
   "desktopName": "simple-shot",

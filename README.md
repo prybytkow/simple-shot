@@ -159,11 +159,13 @@ Optional per-shop settings: default aspect ratio, minimum height, after-capture 
 
 ## 📷 Screenshots
 
-| Capture overlay | Settings |
-|-----------------|----------|
-| *Region / screen / window capture; toolbar for crop and annotations.* | *Tabbed settings: General, Capture, Export, Upload, Shops, Hotkeys, Advanced.* |
+| Capture overlay | Settings | Tray |
+|-----------------|----------|------|
+| ![Region capture with annotations](screenshots/annotate.png) | ![Settings window](screenshots/settings.png) | ![System tray menu](screenshots/tray.png) |
 
 > Start from the tray or a hotkey, annotate if needed, then upload, save (PNG/JPEG/WebP), copy to the clipboard, or send the shot into a product card.
+
+AppStream / AppImageHub reads the same files via URLs listed in [`build/io.github.prybytkow.SimpleShot.metainfo.xml`](build/io.github.prybytkow.SimpleShot.metainfo.xml). Drop PNGs into [`screenshots/`](screenshots/) (see that folder’s README).
 
 ---
 
