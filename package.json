@@ -1,6 +1,6 @@
 {
   "name": "simple-shot",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "main": "dist/main/main.js",
   "scripts": {
     "icons": "node scripts/generate-icons.js",
@@ -116,6 +116,10 @@
         {
           "from": "build/io.github.prybytkow.SimpleShot.metainfo.xml",
           "to": "usr/share/metainfo/io.github.prybytkow.SimpleShot.metainfo.xml"
+        },
+        {
+          "from": "build/io.github.prybytkow.SimpleShot.metainfo.xml",
+          "to": "usr/share/metainfo/simple-shot.appdata.xml"
         }
       ]
     },
@@ -124,7 +128,8 @@
     },
     "deb": {
       "fpm": [
-        "build/io.github.prybytkow.SimpleShot.metainfo.xml=/usr/share/metainfo/io.github.prybytkow.SimpleShot.metainfo.xml"
+        "build/io.github.prybytkow.SimpleShot.metainfo.xml=/usr/share/metainfo/io.github.prybytkow.SimpleShot.metainfo.xml",
+        "build/io.github.prybytkow.SimpleShot.metainfo.xml=/usr/share/metainfo/simple-shot.appdata.xml"
       ]
     }
   },

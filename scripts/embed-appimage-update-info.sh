@@ -102,6 +102,17 @@ for appimage in "${APPIMAGES[@]}"; do
     chmod a+rx "${extract_dir}/squashfs-root/AppRun"
   fi
 
+  # appimagetool only probes <desktop-basename>.appdata.xml; keep a copy under that
+  # name when the reverse-DNS .metainfo.xml is already present.
+  metainfo_dir="${extract_dir}/squashfs-root/usr/share/metainfo"
+  canonical_metainfo="${metainfo_dir}/io.github.prybytkow.SimpleShot.metainfo.xml"
+  legacy_appdata="${metainfo_dir}/simple-shot.appdata.xml"
+  if [[ -f "${canonical_metainfo}" && ! -f "${legacy_appdata}" ]]; then
+    mkdir -p "${metainfo_dir}"
+    cp -f "${canonical_metainfo}" "${legacy_appdata}"
+    echo "Added ${legacy_appdata} for appimagetool AppStream probe"
+  fi
+
   out_name="$(basename "${appimage}")"
   # Keep a stable, space-free output name for GitHub Releases / zsync patterns.
   out_name="${out_name// /-}"
