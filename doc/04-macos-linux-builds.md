@@ -67,7 +67,7 @@
 
 AppImage после `electron-builder` дополнительно прогоняется через `scripts/embed-appimage-update-info.sh`: static type2 runtime (без `libfuse2`) + `.zsync`. Полностью self-contained Electron AppImage (со своим glibc) нецелесообразен.
 
-**AppStream:** `build/io.github.prybytkow.SimpleShot.metainfo.xml` кладётся в AppImage/deb как `usr/share/metainfo/io.github.prybytkow.SimpleShot.metainfo.xml` и дублем `simple-shot.appdata.xml` (имя, которое ищет `appimagetool` по `.desktop`). Скриншоты каталога — PNG в `screenshots/` на `main` (URL в metainfo); в пакет не копируются.
+**AppStream:** `build/io.github.prybytkow.SimpleShot.metainfo.xml` → `usr/share/metainfo/io.github.prybytkow.SimpleShot.metainfo.xml` (имя = component id). Дубль `simple-shot.appdata.xml` не кладём: `appimagetool`/`appstreamcli` падают на `metainfo-filename-cid-mismatch`. Предупреждение appimagetool про отсутствие `*.appdata.xml` безопасно. Перед re-pack `.desktop` копируется в `usr/share/applications/`. Скриншоты каталога — PNG в `screenshots/` на `main`.
 
 Связь с подписью: [03](03-auto-update-and-signing.md).
 

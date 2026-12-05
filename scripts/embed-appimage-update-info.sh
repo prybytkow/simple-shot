@@ -102,15 +102,13 @@ for appimage in "${APPIMAGES[@]}"; do
     chmod a+rx "${extract_dir}/squashfs-root/AppRun"
   fi
 
-  # appimagetool only probes <desktop-basename>.appdata.xml; keep a copy under that
-  # name when the reverse-DNS .metainfo.xml is already present.
-  metainfo_dir="${extract_dir}/squashfs-root/usr/share/metainfo"
-  canonical_metainfo="${metainfo_dir}/io.github.prybytkow.SimpleShot.metainfo.xml"
-  legacy_appdata="${metainfo_dir}/simple-shot.appdata.xml"
-  if [[ -f "${canonical_metainfo}" && ! -f "${legacy_appdata}" ]]; then
-    mkdir -p "${metainfo_dir}"
-    cp -f "${canonical_metainfo}" "${legacy_appdata}"
-    echo "Added ${legacy_appdata} for appimagetool AppStream probe"
+  # AppStream launchable expects the .desktop under usr/share/applications/.
+  # electron-builder keeps it at AppDir root; mirror it for validators / catalogs.
+  root_desktop="${extract_dir}/squashfs-root/simple-shot.desktop"
+  apps_desktop="${extract_dir}/squashfs-root/usr/share/applications/simple-shot.desktop"
+  if [[ -f "${root_desktop}" ]]; then
+    mkdir -p "$(dirname "${apps_desktop}")"
+    cp -f "${root_desktop}" "${apps_desktop}"
   fi
 
   out_name="$(basename "${appimage}")"
