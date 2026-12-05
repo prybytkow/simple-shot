@@ -446,14 +446,23 @@ Build with [electron-builder](https://www.electron.build/) **on the target OS** 
 | `npm run dist` / `dist:win` | Windows | NSIS Setup `.exe` (x64), `win-unpacked/` |
 | `npm run dist:mac` | macOS | `.dmg` + `.zip` per arch (arm64, x64) for updater |
 | `npm run dist:linux` | Linux | `.AppImage` + `.deb` (x64) |
+| `npm run appimage:update-info` | Linux | Embed AppImage update info + write `.zsync` (after `dist:linux`) |
 
 | Platform | Typical release files |
 |----------|------------------------|
 | Windows | `Simple Shot Setup x.y.z.exe` |
 | macOS | `Simple Shot-x.y.z-arm64.dmg` / `-x64.dmg`, matching `.zip` |
-| Linux | `Simple Shot-x.y.z.AppImage`, `.deb` |
+| Linux | `Simple-Shot-x.y.z.AppImage`, `.AppImage.zsync`, `.deb` |
 
 Packaged builds check GitHub Releases via `electron-updater` (tray → *Check for updates*; Settings → General → Updates).
+
+**Linux AppImage updates:** releases also ship a `.zsync` file and embed AppImageSpec update information (`gh-releases-zsync|…`) so tools like [AppImageUpdate](https://github.com/AppImage/AppImageUpdate) / Gear Lever can update the AppImage. In-app updates via `electron-updater` keep using `latest-linux.yml`.
+
+**Linux AppImage compatibility notes:**
+
+- Electron AppImages are **not fully self-contained**: they still use the system **glibc** and common desktop libraries. That is normal for Electron and cannot be removed without switching away from Electron.
+- Release CI builds Linux on **Ubuntu 22.04** to keep the glibc requirement practical for current LTS distros.
+- After packaging, CI re-packs the AppImage with current `appimagetool`, which embeds the **static type2 runtime** (no `libfuse2` required on modern hosts) and writes `.zsync` update metadata.
 
 **Runtime notes:** On macOS, grant **Screen Recording** (and Accessibility for global hotkeys) when prompted. On Linux Wayland, window capture may be limited — use region or fullscreen.
 

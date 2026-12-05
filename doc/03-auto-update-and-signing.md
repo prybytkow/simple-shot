@@ -59,6 +59,7 @@ updates?: {
 
 - Обновления только с подписанных артефактов (Win/mac).
 - Linux: AppImage update через electron-updater при наличии `.yml` в релизе; deb/rpm — документировать «обновление через пакетный менеджер / новый файл», если auto-update ограничен.
+- Linux AppImage для внешних менеджеров (AppImageUpdate / Gear Lever): после `electron-builder` CI запускает `scripts/embed-appimage-update-info.sh` — встраивает `gh-releases-zsync|prybytkow|simple-shot|latest|Simple-Shot-*.AppImage.zsync` и публикует `.AppImage.zsync` рядом с AppImage.
 
 ### IPC
 

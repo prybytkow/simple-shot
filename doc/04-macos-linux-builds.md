@@ -63,7 +63,9 @@
 
 ## CI matrix
 
-Отдельные jobs (не единый matrix YAML): `windows-signed`, `macos-notarized`, `linux` → GitHub Release того же тега + `latest*.yml` для updater.
+Отдельные jobs (не единый matrix YAML): `windows-signed`, `macos-notarized`, `linux` (`ubuntu-22.04` для более низкого glibc floor) → GitHub Release того же тега + `latest*.yml` для updater.
+
+AppImage после `electron-builder` дополнительно прогоняется через `scripts/embed-appimage-update-info.sh`: static type2 runtime (без `libfuse2`) + `.zsync`. Полностью self-contained Electron AppImage (со своим glibc) нецелесообразен.
 
 Связь с подписью: [03](03-auto-update-and-signing.md).
 
@@ -75,6 +77,7 @@ README: секции Windows / macOS / Linux, таблица артефакто�
 
 - [x] `dist:mac` на macOS даёт `.dmg` + zip для updater (arm64 и x64).
 - [x] `dist:linux` на Linux даёт AppImage и deb.
+- [x] Release CI встраивает AppImage update info и публикует `.AppImage.zsync`.
 - [x] GitHub Release workflow публикует Win + Mac + Linux (или unsigned mac при отсутствии secrets).
 - [ ] Приложение запускается на чистой VM каждой ОС: tray → capture region → save (ручной smoke после релиза).
 - [x] Иконки: `.icns` / `build/icons` / tray template сгенерированы и подключены в конфиг.

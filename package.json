@@ -1,6 +1,6 @@
 {
   "name": "simple-shot",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "main": "dist/main/main.js",
   "scripts": {
     "icons": "node scripts/generate-icons.js",
@@ -10,7 +10,8 @@
     "dist": "npm run build && electron-builder --win",
     "dist:win": "npm run build && electron-builder --win",
     "dist:mac": "npm run build && electron-builder --mac",
-    "dist:linux": "npm run build && electron-builder --linux"
+    "dist:linux": "npm run build && electron-builder --linux",
+    "appimage:update-info": "bash scripts/embed-appimage-update-info.sh release"
   },
   "build": {
     "appId": "com.simple-shot.app",

@@ -64,8 +64,11 @@ jobs:
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
 
+  # ubuntu-22.04 keeps the AppImage's glibc floor lower than ubuntu-latest (24.04+).
+  # Electron still needs the system C library; this only avoids compiling native
+  # deps (sharp/koffi) against a newer host glibc than necessary.
   linux:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -80,3 +83,28 @@ jobs:
         run: npx electron-builder --linux --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # electron-builder does not embed AppImageSpec .upd_info / .zsync.
+      # Post-process so AppImageUpdate, Gear Lever, and AppImage Hub can update.
+      - name: Embed AppImage update info and generate .zsync
+        run: |
+          chmod +x scripts/embed-appimage-update-info.sh
+          scripts/embed-appimage-update-info.sh release
+      - name: Upload AppImage + .zsync (and refreshed latest-linux.yml)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          shopt -s nullglob
+          files=(release/*.AppImage release/*.AppImage.zsync)
+          if [[ -f release/latest-linux.yml ]]; then
+            files+=(release/latest-linux.yml)
+          fi
+          if [[ ${#files[@]} -eq 0 ]]; then
+            echo "No AppImage artifacts to upload" >&2
+            exit 1
+          fi
+          for f in "${files[@]}"; do
+            echo "Uploading $f to $TAG"
+            gh release upload "$TAG" "$f" --clobber
+          done
